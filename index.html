@@ -12,7 +12,7 @@
 <meta property="og:url" content="https://clique-uae.com/">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#0a1920);--ink:light-dark(#10232c,#e9eff1);--soft:light-dark(#4d5f68,#a9bac1);--line:light-dark(#cdd6d9,#2b414b);--pan:light-dark(#f1f4f4,#0f242d);--field:light-dark(#fff,#0a1920);--deep:#0d2631;--mag:#c41c76;--serif:"Source Serif 4",Cambria,Georgia,serif}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0a1920);--ink:light-dark(#10232c,#e9eff1);--soft:light-dark(#4d5f68,#a9bac1);--line:light-dark(#cdd6d9,#2b414b);--pan:light-dark(#f1f4f4,#0f242d);--link:light-dark(#b8176d,#ff8cc6);--field:light-dark(#fff,#0a1920);--deep:#0d2631;--mag:#c41c76;--serif:"Source Serif 4",Cambria,Georgia,serif}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html{scroll-behavior:smooth;scroll-padding-top:112px}
@@ -168,7 +168,8 @@ form{background:var(--bg);color:var(--ink);border-radius:4px;padding:clamp(22px,
 label{display:grid;gap:6px;font-weight:600;font-size:15px}
 input,select,textarea{width:100%;min-height:48px;padding:11px 13px;border:1px solid var(--soft);border-radius:3px;background:var(--field);color:var(--ink);font:16px/1.4 "Source Sans 3",system-ui,sans-serif}
 fieldset{border:0;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:4px 24px}legend{font-weight:600;font-size:15px;padding:0}fieldset label{display:flex;align-items:center;gap:9px;min-height:44px;font-weight:400;font-size:16px}fieldset input{width:20px;height:20px;min-height:0;accent-color:var(--mag)}
-textarea{min-height:90px;resize:vertical}form small{font-size:14px;color:var(--soft)}
+textarea{min-height:90px;resize:vertical}[aria-invalid=true]{border:2px solid var(--link)}#err{color:var(--link);font-weight:600}
+form small{font-size:14px;color:var(--soft)}
 @media(max-width:760px){.ct .two{grid-template-columns:minmax(0,1fr)}form .btn{width:100%}}
 </style>
 <section class="band ct" id="contact"><div class="in two">
@@ -184,6 +185,7 @@ textarea{min-height:90px;resize:vertical}form small{font-size:14px;color:var(--s
 <label>Target market or destination<input id="ds"></label>
 <fieldset><legend>Documents you hold or need</legend><label><input type="checkbox" id="d1" value="GMP">GMP</label><label><input type="checkbox" id="d2" value="DMF">DMF</label><label><input type="checkbox" id="d3" value="CEP">CEP</label><label><input type="checkbox" id="d4" value="COA">COA</label></fieldset>
 <label>Anything else<textarea id="msg"></textarea></label>
+<p id="err" role="alert" hidden>Please add your name and the product first.</p>
 <div class="cta"><a class="btn" id="wa" href="https://wa.me/971503059345">Send on WhatsApp</a><a class="btn alt" id="em" href="mailto:cpn102@hotmail.com">Send by email</a></div>
 <small>Opens WhatsApp or your email app with the message filled in. Nothing is stored on this site.</small>
 </form>
@@ -204,13 +206,33 @@ footer b{display:block;font:600 18px/1.4 var(--serif);color:#eef4f5}footer [lang
 {
 const g=i=>document.getElementById(i);
 const v=i=>g(i).value.trim();
-const upd=()=>{
+// One entry per option in the "I am a" list: opening line and field names
+const roles=[
+ ['Manufacturer',w=>`${w} manufacture pharmaceutical products and ${w==='I'?'am':'are'} looking for new markets.`,'Products','Target markets','Documents held'],
+ ['Buyer',w=>`${w} would like to buy the following.`,'Product and quantity','Destination','Documents needed'],
+ ['Supplier',w=>`${w} supply raw materials or intermediates and would like to work with you.`,'Products','Markets','Documents held'],
+ ['General',w=>`${w} have an enquiry for you.`,'Product','Market','Documents']
+];
+const build=b=>{
+ const [,intro,lp,ld,lc]=roles[g('who').selectedIndex],co=v('co'),nm=v('nm');
  const docs=['d1','d2','d3','d4'].filter(i=>g(i).checked).map(i=>g(i).value).join(', ');
- const n=g('nm').value.trim(),c=g('co').value.trim(),m=g('msg').value.trim();
- const t=['Hello Clique,',n||c?`This is ${[n,c].filter(Boolean).join(', ')}.`:'',`I am a: ${g('who').value}`,v('pr')&&'Product and quantity: '+v('pr'),v('ds')&&'Market or destination: '+v('ds'),docs&&'Documents: '+docs,m].filter(Boolean).join('\n');
- g('wa').href='https://wa.me/971503059345?text='+encodeURIComponent(t);
- g('em').href='mailto:cpn102@hotmail.com?subject='+encodeURIComponent('Website enquiry'+(c?' from '+c:''))+'&body='+encodeURIComponent(t);
+ const rows=[[lp,v('pr')],[ld,v('ds')],[lc,docs],['Details',v('msg')]].filter(r=>r[1]).map(r=>b(r[0]+':')+' '+r[1]);
+ const me=nm?`Hello, this is ${nm}${co?' from '+co:''}.`:'Hello,';
+ return [b('Website enquiry: '+roles[g('who').selectedIndex][0]),me+' '+intro(co?'We':'I'),rows.join('\n'),'Please let me know the next step. Thank you.'].filter(Boolean).join('\n\n');
 };
+const upd=()=>{
+ const subject='Website enquiry: '+[roles[g('who').selectedIndex][0],v('co')||v('nm')].filter(Boolean).join(', ');
+ g('wa').href='https://wa.me/971503059345?text='+encodeURIComponent(build(t=>'*'+t+'*'));
+ g('em').href='mailto:cpn102@hotmail.com?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(build(t=>t));
+};
+const need=['nm','pr'];
+const check=e=>{
+ const bad=need.filter(i=>!v(i));
+ need.forEach(i=>g(i).setAttribute('aria-invalid',bad.includes(i)));
+ g('err').hidden=!bad.length;
+ if(bad.length){e.preventDefault();g(bad[0]).focus()}
+};
+g('wa').addEventListener('click',check);g('em').addEventListener('click',check);
 document.querySelectorAll('[data-who]').forEach(a=>a.addEventListener('click',()=>{g('who').selectedIndex=+a.dataset.who;upd()}));
 g('f').addEventListener('input',upd);g('f').addEventListener('change',upd);g('f').addEventListener('submit',e=>e.preventDefault());upd();
 }
