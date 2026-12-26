@@ -24,7 +24,7 @@ a{color:inherit;text-underline-offset:4px}:focus-visible{outline:2px solid var(-
 .band{padding-block:clamp(56px,7.5vw,104px)}
 .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.7fr);gap:28px clamp(32px,6vw,96px)}
 .btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:10px 24px;border-radius:3px;background:var(--mag);color:#fff;font-weight:600;text-decoration:none}
-.btn:hover{background:#a01460}.btn.alt{background:none;color:inherit;box-shadow:inset 0 0 0 1px currentColor}
+button.btn{border:0;font:600 17px/1.6 "Source Sans 3",system-ui,sans-serif;cursor:pointer}.btn.alt:hover{background:none;text-decoration:underline}.btn:hover{background:#a01460}.btn.alt{background:none;color:inherit;box-shadow:inset 0 0 0 1px currentColor}
 .cta{display:flex;flex-wrap:wrap;gap:12px}
 @media(max-width:760px){.two{grid-template-columns:minmax(0,1fr)}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
@@ -174,7 +174,7 @@ form small{font-size:14px;color:var(--soft)}
 </style>
 <section class="band ct" id="contact"><div class="in two">
 <div><h2>Contact</h2>
-<dl><dt>Phone and WhatsApp</dt><dd><a href="tel:+971503059345">+971 50 305 9345</a></dd>
+<dl><dt>Phone</dt><dd><a href="tel:+971503059345">+971 50 305 9345</a></dd>
 <dt>Email</dt><dd><a href="mailto:cpn102@hotmail.com">cpn102@hotmail.com</a></dd>
 <dt>Office</dt><dd>B.C. 1302723, Ajman Free Zone,<br>Ajman, United Arab Emirates</dd></dl></div>
 <form id="f">
@@ -186,8 +186,8 @@ form small{font-size:14px;color:var(--soft)}
 <fieldset><legend>Documents you hold or need</legend><label><input type="checkbox" id="d1" value="GMP">GMP</label><label><input type="checkbox" id="d2" value="DMF">DMF</label><label><input type="checkbox" id="d3" value="CEP">CEP</label><label><input type="checkbox" id="d4" value="COA">COA</label></fieldset>
 <label>Anything else<textarea id="msg"></textarea></label>
 <p id="err" role="alert" hidden>Please add your name and the product first.</p>
-<div class="cta"><a class="btn" id="wa" href="https://wa.me/971503059345">Send on WhatsApp</a><a class="btn alt" id="em" href="mailto:cpn102@hotmail.com">Send by email</a></div>
-<small>Opens WhatsApp or your email app with the message filled in. Nothing is stored on this site.</small>
+<div class="cta"><a class="btn" id="em" href="mailto:cpn102@hotmail.com">Send by email</a><button class="btn alt" type="button" id="cp">Copy enquiry</button></div>
+<small id="note" role="status">Opens your email app with the message filled in. If nothing opens, copy the enquiry and email it to cpn102@hotmail.com.</small>
 </form>
 </div></section>
 </main>
@@ -213,17 +213,16 @@ const roles=[
  ['Supplier',w=>`${w} supply raw materials or intermediates and would like to work with you.`,'Products','Markets','Documents held'],
  ['General',w=>`${w} have an enquiry for you.`,'Product','Market','Documents']
 ];
-const build=b=>{
+const build=()=>{
  const [,intro,lp,ld,lc]=roles[g('who').selectedIndex],co=v('co'),nm=v('nm');
  const docs=['d1','d2','d3','d4'].filter(i=>g(i).checked).map(i=>g(i).value).join(', ');
- const rows=[[lp,v('pr')],[ld,v('ds')],[lc,docs],['Details',v('msg')]].filter(r=>r[1]).map(r=>b(r[0]+':')+' '+r[1]);
+ const rows=[[lp,v('pr')],[ld,v('ds')],[lc,docs],['Details',v('msg')]].filter(r=>r[1]).map(r=>r[0]+': '+r[1]);
  const me=nm?`Hello, this is ${nm}${co?' from '+co:''}.`:'Hello,';
- return [b('Website enquiry: '+roles[g('who').selectedIndex][0]),me+' '+intro(co?'We':'I'),rows.join('\n'),'Please let me know the next step. Thank you.'].filter(Boolean).join('\n\n');
+ return ['Website enquiry: '+roles[g('who').selectedIndex][0],me+' '+intro(co?'We':'I'),rows.join('\n'),'Please let me know the next step. Thank you.'].filter(Boolean).join('\n\n');
 };
 const upd=()=>{
  const subject='Website enquiry: '+[roles[g('who').selectedIndex][0],v('co')||v('nm')].filter(Boolean).join(', ');
- g('wa').href='https://wa.me/971503059345?text='+encodeURIComponent(build(t=>'*'+t+'*'));
- g('em').href='mailto:cpn102@hotmail.com?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(build(t=>t));
+ g('em').href='mailto:cpn102@hotmail.com?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(build());
 };
 const need=['nm','pr'];
 const check=e=>{
@@ -232,7 +231,12 @@ const check=e=>{
  g('err').hidden=!bad.length;
  if(bad.length){e.preventDefault();g(bad[0]).focus()}
 };
-g('wa').addEventListener('click',check);g('em').addEventListener('click',check);
+g('em').addEventListener('click',check);
+g('cp').addEventListener('click',async e=>{
+ check(e);if(e.defaultPrevented)return;
+ try{await navigator.clipboard.writeText(build());g('note').textContent='Copied. Paste it into an email to cpn102@hotmail.com.'}
+ catch{g('note').textContent='Copying is blocked in this browser. Please email cpn102@hotmail.com or call +971 50 305 9345.'}
+});
 document.querySelectorAll('[data-who]').forEach(a=>a.addEventListener('click',()=>{g('who').selectedIndex=+a.dataset.who;upd()}));
 g('f').addEventListener('input',upd);g('f').addEventListener('change',upd);g('f').addEventListener('submit',e=>e.preventDefault());upd();
 }
